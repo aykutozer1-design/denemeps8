@@ -1,0 +1,231 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="UTF-8">
+<title>Tavla</title>
+<style>
+body{font-family:Arial;margin:20px}
+table,th,td{border:1px solid #000;border-collapse:collapse;padding:5px;text-align:center}
+select{width:100px}
+.kral{background:gold}
+.prenses{background:pink}
+.duble{background:purple;color:#fff}
+</style>
+</head>
+<body>
+
+<table>
+<tr><th>Parti</th><th>1</th><th>2</th><th>3</th><th>4</th></tr>
+
+<tr><td>1</td>
+<td><select id="p1_1"></select></td>
+<td><select id="p1_2"></select></td>
+<td><select id="p1_3"></select></td>
+<td><select id="p1_4"></select></td></tr>
+
+<tr><td>2</td>
+<td><select id="p2_1"></select></td>
+<td><select id="p2_2"></select></td>
+<td><select id="p2_3"></select></td>
+<td><select id="p2_4"></select></td></tr>
+
+<tr><td>3</td>
+<td><select id="p3_1"></select></td>
+<td><select id="p3_2"></select></td>
+<td><select id="p3_3"></select></td>
+<td><select id="p3_4"></select></td></tr>
+</table>
+
+<br>
+<button onclick="hesapla()">Hesapla</button>
+<button onclick="geriAl()">Geri Al</button>
+<button onclick="sifirla()">Sıfırla</button>
+
+<h3>Tablo</h3>
+<table id="tablo"></table>
+
+<script>
+
+const oyuncular=[
+{isim:"Aykut",puan:0,kral:0,prenses:false,prensesSay:0,unvan:"",sure:0},
+{isim:"Cihan",puan:0,kral:0,prenses:false,prensesSay:0,unvan:"",sure:0},
+{isim:"Eser",puan:0,kral:0,prenses:false,prensesSay:0,unvan:"",sure:0},
+{isim:"Mehmet",puan:0,kral:0,prenses:false,prensesSay:0,unvan:"",sure:0},
+{isim:"Güngör",puan:0,kral:0,prenses:false,prensesSay:0,unvan:"",sure:0},
+{isim:"Ömer",puan:0,kral:0,prenses:false,prensesSay:0,unvan:"",sure:0}
+];
+
+let gecmis=[];
+
+// dropdown doldur
+oyuncular.forEach(o=>{
+for(let i=1;i<=3;i++){
+for(let j=1;j<=4;j++){
+let s=document.getElementById(`p${i}_${j}`);
+let op=document.createElement("option");
+op.value=o.isim;
+op.text=o.isim;
+s.add(op);
+}}});
+
+// ANA HESAP
+function hesapla(){
+
+gecmis.push(JSON.parse(JSON.stringify(oyuncular)));
+
+const partiler=[];
+for(let i=1;i<=3;i++){
+partiler.push({
+b:document.getElementById(`p${i}_1`).value,
+i:document.getElementById(`p${i}_2`).value,
+u:document.getElementById(`p${i}_3`).value,
+d:document.getElementById(`p${i}_4`).value
+});
+}
+
+// 🔥 MASA = SADECE 1. PARTİ
+const masa = new Set([
+partiler[0].b,
+partiler[0].i,
+partiler[0].u,
+partiler[0].d
+]);
+
+oyuncular.forEach(o=>o.unvan="");
+
+// PUAN
+const map={b:2,i:1,u:-1,d:-2};
+partiler.forEach(p=>{
+for(let k in p){
+let o=oyuncular.find(x=>x.isim===p[k]);
+o.puan+=map[k];
+}
+});
+
+// BU OYUN PRENSESLER
+let buOyunPrenses=[];
+
+oyuncular.forEach(o=>{
+let s=partiler.map(p=>{
+if(p.b===o.isim) return 1;
+if(p.i===o.isim) return 2;
+if(p.u===o.isim) return 3;
+if(p.d===o.isim) return 4;
+});
+
+// kral
+if(s.every(x=>x==1)){
+o.unvan="KRAL";
+o.kral++;
+}
+
+// prenses aday
+if(s.every(x=>x>=3)){
+buOyunPrenses.push(o.isim);
+}
+});
+
+// 🔥 KURTARMA (KESİN DOĞRU HAL)
+oyuncular.forEach(o=>{
+
+// prenses değilse geç
+if(!o.prenses) return;
+
+// ❗ MASADA YOKSA ASLA KURTULAMAZ
+if(!masa.has(o.isim)) return;
+
+// ❗ BU OYUNDA YİNE PRENSESSE KURTULAMAZ
+if(buOyunPrenses.includes(o.isim)) return;
+
+// ✔ MASADA BAŞKA PRENSES VAR MI
+let baskaVar = false;
+
+for(let isim of buOyunPrenses){
+  if(isim !== o.isim && masa.has(isim)){
+    baskaVar = true;
+    break;
+  }
+}
+
+// ✔ SADECE BU DURUMDA KURTULUR
+if(baskaVar){
+  o.prenses = false;
+}
+
+});
+
+// 🔥 YENİ PRENSES / DUBLE (DOĞRU HAL)
+oyuncular.forEach(o=>{
+
+if(!buOyunPrenses.includes(o.isim)) return;
+
+if(!o.prenses){
+o.unvan="PRENSES";
+o.prenses=true;
+o.prensesSay++;
+}else{
+o.unvan="DUBLE PRENSES";
+o.prensesSay++;
+}
+
+});
+
+// süre
+oyuncular.forEach(o=>{
+if(o.prenses) o.sure=0;
+else o.sure++;
+});
+
+goster();
+}
+
+// GERİ AL
+function geriAl(){
+if(gecmis.length==0) return;
+let eski=gecmis.pop();
+eski.forEach((x,i)=>oyuncular[i]=x);
+goster();
+}
+
+// SIFIRLA
+function sifirla(){
+oyuncular.forEach(o=>{
+o.puan=0;
+o.kral=0;
+o.prenses=false;
+o.prensesSay=0;
+o.unvan="";
+o.sure=0;
+});
+gecmis=[];
+goster();
+}
+
+// TABLO
+function goster(){
+
+let t=document.getElementById("tablo");
+t.innerHTML="<tr><th>Oyuncu</th><th>Puan</th><th>Kral</th><th>Prenses</th><th>Ünvan</th></tr>";
+
+oyuncular.forEach(o=>{
+let tr=document.createElement("tr");
+
+tr.innerHTML=`
+<td>${o.isim}</td>
+<td>${o.puan}</td>
+<td>${o.kral}</td>
+<td>${o.prensesSay}</td>
+<td>${o.unvan}</td>
+`;
+
+if(o.unvan=="KRAL") tr.className="kral";
+if(o.unvan=="PRENSES") tr.className="prenses";
+if(o.unvan=="DUBLE PRENSES") tr.className="duble";
+
+t.appendChild(tr);
+});
+}
+
+</script>
+</body>
+</html>
